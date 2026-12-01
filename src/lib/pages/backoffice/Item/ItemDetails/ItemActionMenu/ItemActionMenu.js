@@ -183,7 +183,7 @@ export default class ItemActionMenu extends Component {
           content={
             <>
               <CheckOutIssuesMessage items={[item]} />
-              Insert patron id/email to create a loan:
+              <p>Insert patron id/email to create a loan:</p>
             </>
           }
           selectionInfoText="The loan will be created for the following patron:"

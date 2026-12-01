@@ -60,6 +60,32 @@ export const getCheckOutIssue = (item) => {
     : null;
 };
 
+/**
+ * Severity of the item status for a backoffice checkout: null when it can
+ * circulate, 'warning' when it will be set to circulate, 'error' when it
+ * blocks the checkout.
+ */
+export const getStatusSeverity = (item) => {
+  const { status } = item.metadata;
+  if (STATUSES_SET_TO_CIRCULATE.includes(status)) return 'warning';
+  return invenioConfig.ITEMS.canCirculateStatuses.includes(status)
+    ? null
+    : 'error';
+};
+
+/**
+ * Severity of the item circulation state for a backoffice checkout: null when
+ * there is no active loan, 'warning' when the loan will be checked in first,
+ * 'error' when another active loan blocks the checkout.
+ */
+export const getCirculationSeverity = (item) => {
+  const loanState = _get(item, 'metadata.circulation.state');
+  if (loanState === ON_LOAN_STATE) return 'warning';
+  return invenioConfig.CIRCULATION.loanActiveStates.includes(loanState)
+    ? 'error'
+    : null;
+};
+
 const checkInCurrentLoan = async (item) => {
   const { data: loan } = await loanApi.get(item.metadata.circulation.loan_pid);
   await loanApi.doAction(
