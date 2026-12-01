@@ -4,5 +4,10 @@
  */
 
 export { ItemListEntry } from './ItemListEntry';
-export { checkOutItem, getCheckOutIssue } from './checkout';
+export {
+  checkOutItem,
+  getCheckOutIssue,
+  getCirculationSeverity,
+  getStatusSeverity,
+} from './checkout';
 export { CheckOutIssuesMessage } from './CheckOutIssuesMessage';

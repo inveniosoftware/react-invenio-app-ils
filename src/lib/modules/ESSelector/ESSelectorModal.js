@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: 2020-2021 CERN.
+ * SPDX-FileCopyrightText: 2020-2026 CERN.
  * SPDX-License-Identifier: MIT
  */
 
@@ -60,7 +60,7 @@ export default class ESSelectorModal extends Component {
       >
         <Modal.Header>{title}</Modal.Header>
         <Modal.Content>
-          <p>{content}</p>
+          {typeof content === 'string' ? <p>{content}</p> : content}
           <Selector
             onSelectionsUpdate={this.onSelectionsUpdate}
             {...this.props}

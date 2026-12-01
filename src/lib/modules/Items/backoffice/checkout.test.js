@@ -5,7 +5,12 @@
 
 import { itemApi } from '@api/items';
 import { loanApi } from '@api/loans';
-import { checkOutItem, getCheckOutIssue } from './checkout';
+import {
+  checkOutItem,
+  getCheckOutIssue,
+  getCirculationSeverity,
+  getStatusSeverity,
+} from './checkout';
 
 jest.mock('@api/items');
 jest.mock('@api/loans');
@@ -71,6 +76,38 @@ describe('getCheckOutIssue', () => {
       makeItem('CAN_CIRCULATE', { state: 'ITEM_AT_DESK' })
     );
     expect(issue.canCheckOut).toBe(false);
+  });
+});
+
+describe('getStatusSeverity', () => {
+  it.each([
+    ['CAN_CIRCULATE', null],
+    ['MISSING', 'warning'],
+    ['IN_BINDING', 'warning'],
+    ['SCANNING', 'warning'],
+    ['FOR_REFERENCE_ONLY', 'error'],
+  ])('should return the severity of status %s', (status, expected) => {
+    expect(getStatusSeverity(makeItem(status))).toBe(expected);
+  });
+});
+
+describe('getCirculationSeverity', () => {
+  it('should return null without an active loan', () => {
+    expect(getCirculationSeverity(makeItem('CAN_CIRCULATE'))).toBeNull();
+  });
+
+  it('should warn when the item is on loan', () => {
+    expect(getCirculationSeverity(makeItem('CAN_CIRCULATE', onLoan))).toBe(
+      'warning'
+    );
+  });
+
+  it('should error when the item has another active loan', () => {
+    expect(
+      getCirculationSeverity(
+        makeItem('CAN_CIRCULATE', { state: 'ITEM_AT_DESK' })
+      )
+    ).toBe('error');
   });
 });
 

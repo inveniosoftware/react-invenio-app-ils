@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: 2020-2021 CERN.
+ * SPDX-FileCopyrightText: 2020-2026 CERN.
  * SPDX-License-Identifier: MIT
  */
 
@@ -38,6 +38,16 @@ Table Overrides - REACT-INVENIO-APP-ILS
   &.no-padding {
     padding-top: 0;
     padding-bottom: 0;
+
+    .ui.table {
+      thead th {
+        border-top: none;
+      }
+
+      tfoot th {
+        border-bottom: none;
+      }
+    }
   }
 }
 

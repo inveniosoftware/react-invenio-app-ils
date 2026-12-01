@@ -10,14 +10,14 @@ import { Icon, Message } from 'semantic-ui-react';
 import { getCheckOutIssue } from './checkout';
 
 const IssuesMessage = ({ issues, header, ...messageProps }) => (
-  <Message as="span" className="checkout-issues-message" {...messageProps}>
+  <Message {...messageProps}>
     <Icon name="warning sign" />
     <strong>{header}</strong>
     {issues.map(({ item, issue }) => (
-      <span key={item.metadata.pid}>
+      <div key={item.metadata.pid}>
         {item.metadata.barcode} - {_get(item, 'metadata.document.title')}:{' '}
         {issue.text}
-      </span>
+      </div>
     ))}
   </Message>
 );
@@ -30,9 +30,6 @@ IssuesMessage.propTypes = {
 /**
  * Warn about the items that will be changed (orange) or cannot be checked
  * out (red) before a checkout.
- *
- * NOTE: rendered with inline elements since it is used as ESSelectorModal
- * content, which is wrapped in a <p>.
  */
 export const CheckOutIssuesMessage = ({ items }) => {
   const issues = items
