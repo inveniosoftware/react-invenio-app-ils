@@ -1,5 +1,12 @@
 # Changes
 
+Version 4.0.0-dev.0 (released 2026-12-02)
+
+- upgrade(forms): upgrade rjsf to v6 (breaking: custom fields must report changes with their path, `@rjsf/utils` is a new peer dependency, `.cjs` files must not be handled as assets)
+- add(document editor): new sectioned layout of the document form (record bar, section tabs, array layouts, MARC tags, counts)
+- add(forms): multi select field for arrays of strings and vocabularies
+- fix(document subjects): paginate "More on this subject" with the page size that is requested
+
 Version 3.3.0 (released 2026-11-26)
 
 - update(checkout): change checkout to include table of statuses
