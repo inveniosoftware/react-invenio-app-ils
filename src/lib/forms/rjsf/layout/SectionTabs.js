@@ -61,6 +61,7 @@ const useActiveSection = (ids) => {
     window.addEventListener('touchmove', release, { passive: true });
     window.addEventListener('keydown', releaseOnScrollKey);
     return () => {
+      pinnedId = null;
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('wheel', release);
       window.removeEventListener('touchmove', release);

@@ -8,6 +8,8 @@ import React, { act } from 'react';
 import { Dropdown } from 'semantic-ui-react';
 import { RJSFMultiSelectField } from './RJSFMultiSelectField';
 
+const mockList = jest.fn(() => new Promise(() => {}));
+
 jest.mock('@api/vocabularies', () => {
   const query = {
     withType: () => query,
@@ -19,7 +21,7 @@ jest.mock('@api/vocabularies', () => {
   return {
     vocabularyApi: {
       query: () => query,
-      list: () => new Promise(() => {}),
+      list: (...args) => mockList(...args),
     },
   };
 });
@@ -48,6 +50,24 @@ const mountField = async (props = {}) => {
 };
 
 describe('RJSFMultiSelectField', () => {
+  beforeEach(() => {
+    mockList.mockReset();
+    mockList.mockImplementation(() => new Promise(() => {}));
+  });
+
+  it('asks the label of each value once, even when others arrive', async () => {
+    mockList.mockImplementation(() =>
+      Promise.resolve({
+        data: { hits: [{ metadata: { key: 'x', text: 'X' } }] },
+      })
+    );
+    await mountField({ formData: ['eng', 'pol', 'fre'] });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(mockList).toHaveBeenCalledTimes(3);
+  });
+
   it('reports a change with its path and id, as rjsf 6 requires', async () => {
     const { wrapper, onChange } = await mountField();
     act(() => {

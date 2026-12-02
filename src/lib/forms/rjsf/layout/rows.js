@@ -47,9 +47,6 @@ export const isInCard = (itemContext, path = []) =>
   itemContext.layout === 'cards' &&
   schemaKey(path).startsWith(`${itemContext.itemPathKey}.`);
 
-/** Same check by DOM id (`root_authors_0_name`) for widgets, which get no path. */
-export const isIdInArray = (id = '') => /_\d+(_|$)/.test(id);
-
 /**
  * The MARC 21 equivalent of a field, if the instance configures one.
  * `formContext.marc` maps the schema key of a field, without the array
