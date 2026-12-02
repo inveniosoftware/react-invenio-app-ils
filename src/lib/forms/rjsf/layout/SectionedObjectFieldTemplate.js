@@ -1,0 +1,113 @@
+/*
+ * SPDX-FileCopyrightText: 2026 CERN.
+ * SPDX-License-Identifier: MIT
+ */
+
+import _isEmpty from 'lodash/isEmpty';
+import PropTypes from 'prop-types';
+import React, { useState } from 'react';
+import { RecordBar } from './RecordBar';
+import { SectionBlock } from './SectionBlock';
+import { SectionTabs } from './SectionTabs';
+import { missingRequired, resolveSections, sectionCount } from './sections';
+
+/**
+ * Root ObjectFieldTemplate of a form rendered in sections.
+ *
+ * Configured through the root uiSchema:
+ * - `custom:sections`: `[{ id, title, hint, fields, grid? }]`
+ * - `custom:marc`: `{ 'schema.key': 'MARC tag' }`, shown on demand
+ * - `custom:hiddenFields`: names of schema properties that must not be rendered
+ * - `custom:bar`: `{ breadcrumb: [{text, to?}], pills: [...] }`
+ * - `custom:root['custom:formTitle']`: the record title shown in the bar
+ *
+ * Pills: `{ key, field, trueLabel, falseLabel, trueTone, falseTone }` shows a
+ * boolean field of the record, and the "required" pill (`{ key: 'required' }`)
+ * counts the required fields still empty.
+ *
+ * The form buttons come through `formContext`: `{ onCancel, isLoading }`.
+ */
+const buildPills = (pillsConfig, formData, missing) =>
+  pillsConfig.map((pill) => {
+    if (pill.key === 'required') {
+      return missing.length > 0
+        ? {
+            key: pill.key,
+            tone: 'warn',
+            label: `Required: ${missing.length} missing`,
+          }
+        : { key: pill.key, tone: 'ok', label: 'Required: complete' };
+    }
+    const value = !!(formData || {})[pill.field];
+    return {
+      key: pill.key,
+      tone: (value ? pill.trueTone : pill.falseTone) || 'neutral',
+      label: value ? pill.trueLabel : pill.falseLabel,
+    };
+  });
+
+export function SectionedObjectFieldTemplate(props) {
+  const { uiSchema, schema, formData, registry } = props;
+  const [showKeys, setShowKeys] = useState(false);
+  const [showMarc, setShowMarc] = useState(false);
+  const hasMarc = !_isEmpty(uiSchema['custom:marc']);
+  const { onCancel, isLoading } = registry.formContext || {};
+
+  const required = schema.required || [];
+  const sections = resolveSections(
+    uiSchema['custom:sections'],
+    props.properties,
+    required,
+    uiSchema['custom:hiddenFields'] || []
+  );
+  const missing = missingRequired(required, formData);
+  const counts = Object.fromEntries(
+    sections.map((section) => [section.id, sectionCount(section, formData)])
+  );
+  const bar = uiSchema['custom:bar'] || {};
+  const formTitle = (uiSchema['custom:root'] || {})['custom:formTitle'] || '';
+  const title = (formData || {})[bar.titleField] || formTitle;
+
+  return (
+    <div
+      className={`rjsf-sections ${showKeys ? 'show-keys' : ''} ${
+        showMarc ? 'show-marc' : ''
+      }`}
+    >
+      <RecordBar
+        breadcrumb={bar.breadcrumb || []}
+        title={title}
+        pills={buildPills(bar.pills || [], formData, missing)}
+        showKeys={showKeys}
+        onToggleKeys={setShowKeys}
+        hasMarc={hasMarc}
+        showMarc={showMarc}
+        onToggleMarc={setShowMarc}
+        onCancel={onCancel}
+        isLoading={!!isLoading}
+      >
+        <SectionTabs sections={sections} missing={missing} counts={counts} />
+      </RecordBar>
+      <div className="rjsf-sections-body">
+        {sections.map((section) => (
+          <SectionBlock
+            key={section.id}
+            section={section}
+            formProps={props}
+            count={counts[section.id]}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+SectionedObjectFieldTemplate.propTypes = {
+  uiSchema: PropTypes.object.isRequired,
+  schema: PropTypes.object.isRequired,
+  properties: PropTypes.array.isRequired,
+  registry: PropTypes.object.isRequired,
+  formData: PropTypes.object,
+};
+
+SectionedObjectFieldTemplate.defaultProps = { formData: {} };
