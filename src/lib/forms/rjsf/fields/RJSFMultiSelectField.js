@@ -92,9 +92,19 @@ export function RJSFMultiSelectField(props) {
   const [results, setResults] = useState([]);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const mounted = useRef(true);
   const valuesRef = useRef(values);
   valuesRef.current = values;
+  // what the user is typing (the state is read after an `await`)
+  const queryRef = useRef('');
+  // the keys whose label was asked for (or is known): never asked twice
+  const requested = useRef(new Set());
+
+  const updateQuery = (text) => {
+    queryRef.current = text;
+    setQuery(text);
+  };
 
   useEffect(() => {
     mounted.current = true;
@@ -104,6 +114,7 @@ export function RJSFMultiSelectField(props) {
   }, []);
 
   const remember = useCallback((entries) => {
+    entries.forEach((e) => requested.current.add(e.value));
     setKnown((current) => ({
       ...current,
       ...Object.fromEntries(entries.map((e) => [e.value, e.text])),
@@ -114,29 +125,32 @@ export function RJSFMultiSelectField(props) {
   useEffect(() => {
     if (source !== 'all') return;
     setLoading(true);
+    setLoadError(false);
     listVocabulary(vocabularyType, size)
       .then((entries) => {
         if (!mounted.current) return;
         setResults(entries);
         remember(entries);
       })
-      .catch(() => {})
+      .catch(() => mounted.current && setLoadError(true))
       .finally(() => mounted.current && setLoading(false));
   }, [source, vocabularyType, size, remember]);
 
-  // `search`: the texts of the values we do not know yet
+  // the texts of the values we do not know yet (for `all`, the ones that
+  // were not in the list that was loaded)
   useEffect(() => {
-    if (source !== 'search') return;
+    if (source === 'free' || (source === 'all' && loading)) return;
     values
-      .filter((value) => !(value in known))
+      .filter((value) => !requested.current.has(value))
       .forEach((value) => {
+        requested.current.add(value);
         getLabel(vocabularyType, value)
           .then((entry) => {
             if (mounted.current && entry) remember([entry]);
           })
           .catch(() => {});
       });
-  }, [values, source, vocabularyType, known, remember]);
+  }, [values, source, vocabularyType, loading, remember]);
 
   // rjsf 6: a field reports its change together with its path
   const commit = (next) =>
@@ -174,11 +188,11 @@ export function RJSFMultiSelectField(props) {
 
   /** Turns the completed tokens (`pol, fre,`) into values. */
   const resolveTokens = async (tokens) => {
-    let next = valuesRef.current;
+    const found = [];
     const unresolved = [];
     for (const token of tokens) {
       if (source === 'free') {
-        next = appendUnique(next, token);
+        found.push(token);
         continue;
       }
       let candidates;
@@ -194,33 +208,38 @@ export function RJSFMultiSelectField(props) {
       const match = matchOption(candidates, token);
       if (match) {
         remember([match]);
-        next = appendUnique(next, match.value);
+        found.push(match.value);
       } else {
         unresolved.push(token);
       }
     }
-    if (mounted.current) commit(next);
+    if (mounted.current) {
+      // the values are read now: the user may have changed them while the
+      // searches were running
+      commit(found.reduce(appendUnique, valuesRef.current));
+    }
     return unresolved;
   };
 
   const handleSearchChange = async (e, { searchQuery }) => {
     const { complete, pending } = splitTokens(searchQuery);
     if (complete.length === 0) {
-      setQuery(searchQuery);
+      updateQuery(searchQuery);
       if (source === 'search') runSearch(searchQuery.trim());
       return;
     }
     // keep what could not be resolved in the box, so the user can fix it
-    setQuery(pending);
+    updateQuery(pending);
     const unresolved = await resolveTokens(complete);
     if (mounted.current) {
-      setQuery([...unresolved, pending].filter(Boolean).join(', '));
+      // what is in the box now, not what was there before the searches
+      updateQuery([...unresolved, queryRef.current].filter(Boolean).join(', '));
     }
   };
 
   const handleChange = (e, { value }) => {
     commit(value);
-    setQuery('');
+    updateQuery('');
   };
 
   // the dropdown needs an option for every selected value to show its chip
@@ -269,7 +288,7 @@ export function RJSFMultiSelectField(props) {
         search={source === 'search' ? (items) => items : true}
         allowAdditions={source === 'free'}
         additionLabel="Add "
-        id={fieldPathId.$id}
+        searchInput={{ id: fieldPathId.$id }}
         options={dropdownOptions}
         value={values}
         searchQuery={query}
@@ -280,14 +299,16 @@ export function RJSFMultiSelectField(props) {
         noResultsMessage={
           source === 'free'
             ? null
-            : query
-              ? 'No results found'
-              : 'Type to search'
+            : loadError
+              ? 'Error loading results.'
+              : query
+                ? 'No results found'
+                : 'Type to search'
         }
         onSearchChange={handleSearchChange}
         onChange={handleChange}
         onAddItem={() => {}}
-        onClose={() => setQuery('')}
+        onClose={() => updateQuery('')}
       />
     </div>
   );

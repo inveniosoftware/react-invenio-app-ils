@@ -354,6 +354,26 @@ describe('ui schema extensions as multi selects', () => {
     });
   });
 
+  it('rejects an unknown widget for the items of a multi select', () => {
+    expect(() =>
+      getUiSchemaExtensions(
+        {
+          fields: {
+            typo: {
+              type: 'array',
+              items: {
+                type: 'string',
+                widget: 'vocabularySerach',
+                vocabularyType: 'x',
+              },
+            },
+          },
+        },
+        { multiSelect: true }
+      )
+    ).toThrow(/Unknown widget/);
+  });
+
   it('leaves the other arrays and fields as they are', () => {
     const { uiSchemaExtensions } = getUiSchemaExtensions(extensions, {
       multiSelect: true,

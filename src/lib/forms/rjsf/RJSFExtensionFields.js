@@ -80,6 +80,11 @@ const getMultiSelectUiSchema = (itemsConfig) => {
   if (!widget) {
     return { 'ui:field': 'multiSelect', 'ui:options': { source: 'free' } };
   }
+  if (!ALLOWED_UI_WIDGETS_VOCABULARIES.includes(widget)) {
+    throw new Error(
+      `Unknown widget ${widget}. Supported types are ${ALLOWED_UI_WIDGETS_VOCABULARIES}.`
+    );
+  }
   return {
     'ui:field': 'multiSelect',
     'ui:options': {
