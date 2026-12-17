@@ -1,5 +1,12 @@
 # Changes
 
+Version 4.0.1 (released 2026-12-17)
+
+chore(dependencies): update package lock
+fix(form): status pills also act as toggle buttons
+fix(form): reorder classification to the top
+fix(form): add blank author since it is required
+
 Version 4.0.0-dev.0 (released 2026-12-02)
 
 - upgrade(forms): upgrade rjsf to v6 (breaking: custom fields must report changes with their path, `@rjsf/utils` is a new peer dependency, `.cjs` files must not be handled as assets)
