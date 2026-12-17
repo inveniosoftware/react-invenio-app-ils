@@ -387,3 +387,68 @@ describe('Document form with extensions (e.g. CERN fields)', () => {
     expect(html).toContain('ATLAS');
   });
 });
+
+describe('Status pills of the record bar', () => {
+  // rjsf clones the form data on every change; jsdom has no structuredClone
+  const { structuredClone: original } = global;
+  beforeAll(() => {
+    if (!global.structuredClone) {
+      global.structuredClone = (value) =>
+        value === undefined ? value : JSON.parse(JSON.stringify(value));
+    }
+  });
+  afterAll(() => {
+    global.structuredClone = original;
+  });
+
+  let wrapper;
+  beforeEach(async () => {
+    await act(async () => {
+      wrapper = mount(
+        <MemoryRouter>
+          <RJSForm
+            schema={schema()}
+            uiSchema={uiSchema('Document - Edit #1')}
+            formData={{ ...record, curated: true, restricted: false }}
+            submitAction={() => {}}
+            sendSuccessNotification={() => {}}
+            successMessage="ok"
+          />
+        </MemoryRouter>
+      );
+    });
+    wrapper.update();
+  });
+
+  afterEach(() => wrapper.unmount());
+
+  const pill = (label) =>
+    wrapper
+      .find('button.rjsf-pill-toggle')
+      .filterWhere((button) => button.text() === label);
+
+  const checkbox = (name) => wrapper.find(`input#root_${name}`);
+
+  it('renders curated and restricted as switches, required as a plain pill', () => {
+    expect(pill('Curated').prop('aria-checked')).toBe(true);
+    expect(pill('Public').prop('aria-checked')).toBe(false);
+    expect(wrapper.find('button.rjsf-pill-toggle')).toHaveLength(2);
+    expect(wrapper.find('span.rjsf-pill').text()).toMatch(/^Required/);
+  });
+
+  it('toggles the field when the pill is clicked', async () => {
+    await act(async () => {
+      pill('Public').simulate('click');
+    });
+    wrapper.update();
+    expect(pill('Restricted').prop('aria-checked')).toBe(true);
+    expect(checkbox('restricted').prop('checked')).toBe(true);
+
+    await act(async () => {
+      pill('Curated').simulate('click');
+    });
+    wrapper.update();
+    expect(pill('Not curated').prop('aria-checked')).toBe(false);
+    expect(checkbox('curated').prop('checked')).toBe(false);
+  });
+});

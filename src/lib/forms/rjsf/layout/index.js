@@ -4,7 +4,7 @@
  */
 
 export { GridRow } from './GridRow';
-export { Pill, RecordBar } from './RecordBar';
+export { Pill, PillToggle, RecordBar } from './RecordBar';
 export { SectionBlock } from './SectionBlock';
 export { SectionedObjectFieldTemplate } from './SectionedObjectFieldTemplate';
 export { SectionTabs, jumpToSection } from './SectionTabs';
