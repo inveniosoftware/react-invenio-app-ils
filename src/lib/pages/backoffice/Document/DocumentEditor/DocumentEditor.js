@@ -161,7 +161,11 @@ export class DocumentEditor extends Component {
       );
     } else {
       const formTitle = 'Document - Create';
-      const prefilledFormData = _get(this.props, 'location.state.formData', {});
+      // start with an empty author since they are required
+      const prefilledFormData = {
+        authors: [{}],
+        ..._get(this.props, 'location.state.formData', {}),
+      };
       return (
         <RJSForm
           schema={schema()}
