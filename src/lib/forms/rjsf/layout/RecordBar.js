@@ -24,6 +24,36 @@ Pill.propTypes = {
 Pill.defaultProps = { tone: 'neutral' };
 
 /**
+ * A status pill that is also a switch: it shows the state of a boolean field
+ * with a small toggle and flips it on click (or Space / Enter).
+ */
+export const PillToggle = ({ tone, checked, label, nextLabel, onToggle }) => (
+  <button
+    type="button"
+    role="switch"
+    aria-checked={checked}
+    className={`rjsf-pill rjsf-pill-toggle ${tone} ${checked ? 'on' : 'off'}`}
+    title={nextLabel ? `Click to mark as ${nextLabel.toLowerCase()}` : ''}
+    onClick={onToggle}
+  >
+    <span className="rjsf-pill-switch" aria-hidden="true">
+      <span className="rjsf-pill-knob" />
+    </span>
+    {label}
+  </button>
+);
+
+PillToggle.propTypes = {
+  tone: PropTypes.oneOf(['ok', 'warn', 'neutral']),
+  checked: PropTypes.bool.isRequired,
+  label: PropTypes.node.isRequired,
+  nextLabel: PropTypes.string,
+  onToggle: PropTypes.func.isRequired,
+};
+
+PillToggle.defaultProps = { tone: 'neutral', nextLabel: '' };
+
+/**
  * Sticky record bar: breadcrumb, record title, status pills, schema keys
  * toggle and the Cancel / Save buttons. Save is a real submit button because
  * the bar is rendered inside the `<form>`.
@@ -71,11 +101,22 @@ export const RecordBar = ({
         <div className="rjsf-record-title" title={title}>
           {title}
         </div>
-        {pills.map((pill) => (
-          <Pill key={pill.key} tone={pill.tone}>
-            {pill.label}
-          </Pill>
-        ))}
+        {pills.map((pill) =>
+          pill.onToggle ? (
+            <PillToggle
+              key={pill.key}
+              tone={pill.tone}
+              checked={!!pill.value}
+              label={pill.label}
+              nextLabel={pill.nextLabel}
+              onToggle={pill.onToggle}
+            />
+          ) : (
+            <Pill key={pill.key} tone={pill.tone}>
+              {pill.label}
+            </Pill>
+          )
+        )}
         <div className="rjsf-record-actions">
           <Checkbox
             className="rjsf-keys-toggle"

@@ -562,10 +562,10 @@ export const uiSchema = (
         title: 'Content & subjects',
         hint: '',
         fields: [
+          'subjects',
           'abstract',
           'alternative_abstracts',
           'table_of_content',
-          'subjects',
           'keywords',
         ],
       },
